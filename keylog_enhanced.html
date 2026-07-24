@@ -1,0 +1,265 @@
+<!-- ============================================
+     KEYLOG PANEL - ENHANCED DESIGN
+     Componente moderno e aprimorado
+     ============================================ -->
+
+<div id="keylog-panel" class="active" style="display:none;">
+    <!-- HEADER -->
+    <div class="keylog-header">
+        <div class="keylog-title">
+            <i class="bi bi-keyboard"></i>
+            <span>Keylogger Live</span>
+            <span class="keylog-dot"></span>
+        </div>
+        <div class="keylog-actions">
+            <button class="keylog-action-btn" onclick="clearKeylog()" title="Limpar histórico">
+                <i class="bi bi-trash"></i>
+                <span>Limpar</span>
+            </button>
+            <button class="keylog-close-btn" onclick="toggleKeylog()" title="Fechar painel">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- JANELA ATIVA -->
+    <div class="keylog-window-info">
+        <i class="bi bi-window"></i>
+        <div id="keylog-window"></div>
+    </div>
+
+    <!-- SAÍDA DO KEYLOG -->
+    <div id="keylog-output"></div>
+</div>
+
+<!-- ============================================
+     SCRIPT PARA GERENCIAR O KEYLOG APRIMORADO
+     ============================================ -->
+
+<script>
+    // Variáveis globais para o keylog
+    let keylogOpen = false;
+    let lastKeylogWindow = '';
+    let keylogBuffer = [];
+    let keylogMaxChars = 20000;
+
+    /**
+     * Alterna a visibilidade do painel de keylog
+     */
+    function toggleKeylog() {
+        keylogOpen = !keylogOpen;
+        const panel = document.getElementById('keylog-panel');
+        const btn = document.getElementById('btn-keylog');
+        
+        if (panel) {
+            panel.style.display = keylogOpen ? 'flex' : 'none';
+            panel.classList.toggle('active', keylogOpen);
+        }
+        
+        if (btn) {
+            btn.classList.toggle('active', keylogOpen);
+        }
+
+        if (!keylogOpen) {
+            keylogBuffer = [];
+        }
+    }
+
+    /**
+     * Limpa o histórico de keylogs
+     */
+    function clearKeylog() {
+        const output = document.getElementById('keylog-output');
+        if (output) {
+            output.innerHTML = '';
+            keylogBuffer = [];
+        }
+        
+        // Feedback visual
+        const btn = event.target.closest('.keylog-action-btn');
+        if (btn) {
+            btn.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                btn.style.transform = '';
+            }, 100);
+        }
+    }
+
+    /**
+     * Renderiza o feed de keylogs com formatação aprimorada
+     * @param {Array} keys - Array de objetos com informações de teclas
+     */
+    function renderKeylogFeed(keys) {
+        if (!keylogOpen) return;
+        
+        const output = document.getElementById('keylog-output');
+        const winLabel = document.getElementById('keylog-window');
+        
+        if (!output) return;
+
+        let html = '';
+
+        for (const k of keys) {
+            // Detecta mudança de janela
+            if (k.window && k.window !== lastKeylogWindow) {
+                lastKeylogWindow = k.window;
+                if (winLabel) {
+                    winLabel.innerHTML = escapeHtml(k.window);
+                }
+                html += `<span class="kl-window-change"><i class="bi bi-window"></i> ${escapeHtml(k.window)}</span>`;
+            }
+
+            const key = k.key;
+            
+            // Processa teclas especiais com formatação aprimorada
+            if (key === ' ') {
+                html += '<span class="kl-space"> </span>';
+            } else if (key === '<ENTER>') {
+                html += '<span class="kl-special kl-enter"><i class="bi bi-arrow-return-left"></i> Enter</span><span class="kl-newline"></span>\n';
+            } else if (key === '<TAB>') {
+                html += '<span class="kl-special kl-tab"><i class="bi bi-arrow-right"></i> Tab</span>';
+            } else if (key === '<BACKSPACE>') {
+                html += '<span class="kl-special kl-backspace"><i class="bi bi-backspace"></i> BS</span>';
+            } else if (key === '<SHIFT>') {
+                html += '<span class="kl-special kl-shift"><i class="bi bi-shift"></i> Shift</span>';
+            } else if (key === '<CTRL>') {
+                html += '<span class="kl-special kl-ctrl"><i class="bi bi-command"></i> Ctrl</span>';
+            } else if (key === '<ALT>') {
+                html += '<span class="kl-special kl-alt"><i class="bi bi-alt"></i> Alt</span>';
+            } else if (key === '<CAPSLOCK>') {
+                html += '<span class="kl-special"><i class="bi bi-capslock"></i> Caps</span>';
+            } else if (key === '<ESCAPE>') {
+                html += '<span class="kl-special"><i class="bi bi-escape"></i> Esc</span>';
+            } else if (key === '<DELETE>') {
+                html += '<span class="kl-special"><i class="bi bi-delete"></i> Del</span>';
+            } else if (key === '<INSERT>') {
+                html += '<span class="kl-special"><i class="bi bi-insert"></i> Ins</span>';
+            } else if (key === '<HOME>') {
+                html += '<span class="kl-special"><i class="bi bi-house"></i> Home</span>';
+            } else if (key === '<END>') {
+                html += '<span class="kl-special"><i class="bi bi-flag"></i> End</span>';
+            } else if (key === '<PAGEUP>') {
+                html += '<span class="kl-special"><i class="bi bi-arrow-up"></i> PgUp</span>';
+            } else if (key === '<PAGEDOWN>') {
+                html += '<span class="kl-special"><i class="bi bi-arrow-down"></i> PgDn</span>';
+            } else if (key === '<UP>') {
+                html += '<span class="kl-special"><i class="bi bi-arrow-up"></i> ↑</span>';
+            } else if (key === '<DOWN>') {
+                html += '<span class="kl-special"><i class="bi bi-arrow-down"></i> ↓</span>';
+            } else if (key === '<LEFT>') {
+                html += '<span class="kl-special"><i class="bi bi-arrow-left"></i> ←</span>';
+            } else if (key === '<RIGHT>') {
+                html += '<span class="kl-special"><i class="bi bi-arrow-right"></i> →</span>';
+            } else if (key.match(/^<F\d+>$/)) {
+                const fNum = key.slice(2, -1);
+                html += `<span class="kl-special"><i class="bi bi-function"></i> ${fNum}</span>`;
+            } else if (key.startsWith('<') && key.endsWith('>')) {
+                // Outras teclas especiais genéricas
+                const keyName = escapeHtml(key.slice(1, -1));
+                html += `<span class="kl-special">${keyName}</span>`;
+            } else {
+                // Caracteres normais
+                html += escapeHtml(key);
+            }
+        }
+
+        output.innerHTML += html;
+        output.scrollTop = output.scrollHeight;
+
+        // Adiciona à buffer
+        keylogBuffer.push(...keys);
+
+        // Limita o tamanho do output (mantém últimos N caracteres)
+        if (output.innerHTML.length > keylogMaxChars) {
+            const excess = output.innerHTML.length - keylogMaxChars;
+            output.innerHTML = output.innerHTML.slice(excess);
+            
+            // Mantém a buffer sincronizada
+            keylogBuffer = keylogBuffer.slice(Math.floor(keylogBuffer.length * 0.3));
+        }
+    }
+
+    /**
+     * Exporta o histórico de keylogs como texto
+     */
+    function exportKeylogHistory() {
+        const output = document.getElementById('keylog-output');
+        if (!output || !output.textContent) {
+            alert('Nenhum keylog para exportar');
+            return;
+        }
+
+        const text = output.textContent;
+        const blob = new Blob([text], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `keylog_${new Date().getTime()}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    /**
+     * Copia o histórico para a área de transferência
+     */
+    function copyKeylogToClipboard() {
+        const output = document.getElementById('keylog-output');
+        if (!output || !output.textContent) {
+            alert('Nenhum keylog para copiar');
+            return;
+        }
+
+        const text = output.textContent;
+        navigator.clipboard.writeText(text).then(() => {
+            showToast('Keylog copiado para a área de transferência', 'success');
+        }).catch(() => {
+            showToast('Erro ao copiar keylog', 'error');
+        });
+    }
+
+    /**
+     * Pausa/Retoma a captura de keylogs
+     */
+    function toggleKeylogPause() {
+        const panel = document.getElementById('keylog-panel');
+        if (panel) {
+            panel.classList.toggle('paused');
+        }
+    }
+
+    /**
+     * Escapa caracteres HTML para evitar XSS
+     */
+    function escapeHtml(text) {
+        const map = {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        };
+        return text.replace(/[&<>"']/g, m => map[m]);
+    }
+
+    /**
+     * Inicializa o painel de keylog
+     */
+    function initKeylogPanel() {
+        const panel = document.getElementById('keylog-panel');
+        if (panel) {
+            // Adiciona event listeners
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && keylogOpen) {
+                    toggleKeylog();
+                }
+            });
+        }
+    }
+
+    // Inicializa quando o DOM está pronto
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initKeylogPanel);
+    } else {
+        initKeylogPanel();
+    }
+</script>
